@@ -19,7 +19,6 @@ function initAll() {
     initTyping();
     initTerminalLines();
     initRevealObserver();
-    initSkillBars();
     initFormFeedback();
 }
 
@@ -61,23 +60,37 @@ function initNavbar() {
     const nav = document.getElementById('navbar');
     if (!nav) return;
 
-    window.addEventListener('scroll', () => {
-        nav.classList.toggle('scrolled', window.scrollY > 50);
-    }, { passive: true });
-
     /* Active link highlight */
-    const sections = document.querySelectorAll('section[id]');
-    const links = document.querySelectorAll('.nav-link');
+    const sections = Array.from(document.querySelectorAll('section[id]'));
+    const links = Array.from(document.querySelectorAll('.nav-link'));
 
-    window.addEventListener('scroll', () => {
+    function updateNavbar() {
+        const scrollY = window.scrollY;
+        nav.classList.toggle('scrolled', scrollY > 50);
+
+        const navOffset = nav.offsetHeight + 100;
+        const atBottom = window.innerHeight + scrollY >= document.documentElement.scrollHeight - 40;
+
         let current = '';
-        sections.forEach(sec => {
-            if (window.scrollY >= sec.offsetTop - 120) current = sec.id;
-        });
+        if (atBottom && sections.length) {
+            current = sections[sections.length - 1].id;
+        } else {
+            const probeY = scrollY + navOffset;
+            for (const sec of sections) {
+                if (probeY >= sec.offsetTop) {
+                    current = sec.id;
+                }
+            }
+            if (current === 'hero') current = '';
+        }
+
         links.forEach(l => {
             l.classList.toggle('active', l.getAttribute('href') === '#' + current);
         });
-    }, { passive: true });
+    }
+
+    updateNavbar();
+    window.addEventListener('scroll', updateNavbar, { passive: true });
 }
 
 /* ─── HAMBURGER MENU ──────────────────────── */
@@ -86,16 +99,18 @@ function initHamburger() {
     const menu = document.getElementById('mobile-menu');
     if (!btn || !menu) return;
 
+    function setMenuState(isOpen) {
+        btn.classList.toggle('open', isOpen);
+        menu.classList.toggle('open', isOpen);
+        btn.setAttribute('aria-expanded', String(isOpen));
+    }
+
     btn.addEventListener('click', () => {
-        btn.classList.toggle('open');
-        menu.classList.toggle('open');
+        setMenuState(!menu.classList.contains('open'));
     });
 
     menu.querySelectorAll('.mobile-link').forEach(link => {
-        link.addEventListener('click', () => {
-            btn.classList.remove('open');
-            menu.classList.remove('open');
-        });
+        link.addEventListener('click', () => setMenuState(false));
     });
 }
 
@@ -152,10 +167,10 @@ function initRevealObserver() {
     const targets = [
         '.about-text', '.about-edu', '.awards-box',
         '.exp-card',
-        '.skill-category', '.proficiency-section',
+        '.skill-category',
         '.project-card',
         '.assessment-card',
-        '.ach-card', '.cp-card',
+        '.ach-card',
         '.contact-item', '.contact-form',
         '.edu-item', '.stat-card',
     ];
@@ -163,7 +178,7 @@ function initRevealObserver() {
     targets.forEach(sel => {
         document.querySelectorAll(sel).forEach((el, i) => {
             el.classList.add('reveal');
-            el.style.transitionDelay = `${i * 80}ms`;
+            el.style.transitionDelay = `${Math.min(i * 45, 180)}ms`;
         });
     });
 
@@ -174,23 +189,9 @@ function initRevealObserver() {
                 observer.unobserve(entry.target);
             }
         });
-    }, { threshold: 0.12 });
+    }, { threshold: 0.05, rootMargin: '0px 0px 40px 0px' });
 
     document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
-}
-
-/* ─── SKILL BARS ──────────────────────────── */
-function initSkillBars() {
-    const bars = document.querySelectorAll('.prof-bar-fill');
-    const observer = new IntersectionObserver(entries => {
-        entries.forEach(entry => {
-            if (entry.isIntersecting) {
-                entry.target.classList.add('animate');
-                observer.unobserve(entry.target);
-            }
-        });
-    }, { threshold: 0.5 });
-    bars.forEach(bar => observer.observe(bar));
 }
 
 /* ─── FORM VISUAL FEEDBACK ──────────────────
